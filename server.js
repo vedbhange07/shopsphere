@@ -1,8 +1,12 @@
+
 const express = require("express");
 const dotenv = require("dotenv");
 const cors = require("cors");
 const helmet = require("helmet");
 const morgan = require("morgan");
+const mongoose = require("mongoose");
+
+const connectDB = require("./config/db");
 
 dotenv.config();
 
@@ -18,15 +22,24 @@ app.use(morgan("dev"));
 app.get("/api/health", (req, res) => {
     res.status(200).json({
         success: true,
-        message: "ShopSphere API is running!"
+        message: "ShopSphere API is running!",
+        database: mongoose.connection.readyState === 1
+            ? "Connected"
+            : "Disconnected"
     });
 });
 
-// Start server
-const PORT = process.env.PORT || 5001;
+// Start server after database connection
+const startServer = async () => {
+    await connectDB();
 
-app.listen(PORT, () => {
-    console.log(`ShopSphere server running on port ${PORT}`);
-});
+    const PORT = process.env.PORT || 5001;
+
+    app.listen(PORT, () => {
+        console.log(`ShopSphere server running on port ${PORT}`);
+    });
+};
+
+startServer();
 
 module.exports = app;
