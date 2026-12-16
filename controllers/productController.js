@@ -42,14 +42,111 @@ const createProduct = async (req, res) => {
 };
 
 // GET ALL ACTIVE PRODUCTS - PUBLIC
+
 const getProducts = async (req, res) => {
     try {
-        const products = await Product.find({ isActive: true })
-            .sort({ createdAt: -1 });
+        const {
+            search,
+            category,
+            minPrice,
+            maxPrice,
+            sort,
+            page = 1,
+            limit = 10
+        } = req.query;
+
+        // Build product filter
+        const filter = {
+            isActive: true
+        };
+
+        // Search products by name
+        if (search) {
+            filter.name = {
+                $regex: search,
+                $options: "i"
+            };
+        }
+
+        // Filter by category
+        if (category) {
+            filter.category = category.toLowerCase();
+        }
+
+        // Filter by price range
+        if (minPrice !== undefined || maxPrice !== undefined) {
+            filter.price = {};
+
+            if (minPrice !== undefined) {
+                filter.price.$gte = Number(minPrice);
+            }
+
+            if (maxPrice !== undefined) {
+                filter.price.$lte = Number(maxPrice);
+            }
+        }
+
+        // Validate price range
+        if (
+            (minPrice !== undefined &&
+                (!Number.isFinite(Number(minPrice)) || Number(minPrice) < 0)) ||
+            (maxPrice !== undefined &&
+                (!Number.isFinite(Number(maxPrice)) || Number(maxPrice) < 0)) ||
+            (minPrice !== undefined && maxPrice !== undefined &&
+                Number(minPrice) > Number(maxPrice))
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid price range"
+            });
+        }
+
+        // Validate pagination
+        const pageNumber = Number(page);
+        const limitNumber = Number(limit);
+
+        if (
+            !Number.isInteger(pageNumber) ||
+            !Number.isInteger(limitNumber) ||
+            pageNumber < 1 ||
+            limitNumber < 1 ||
+            limitNumber > 100
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid pagination. Page must be positive and limit must be between 1 and 100."
+            });
+        }
+
+        // Sorting options
+        const sortOptions = {
+            price_asc: { price: 1 },
+            price_desc: { price: -1 },
+            newest: { createdAt: -1 },
+            oldest: { createdAt: 1 }
+        };
+
+        const sortOrder = sortOptions[sort] || sortOptions.newest;
+
+        // Pagination calculation
+        const skip = (pageNumber - 1) * limitNumber;
+
+        // Fetch products and total count
+        const [products, totalProducts] = await Promise.all([
+            Product.find(filter)
+                .sort(sortOrder)
+                .skip(skip)
+                .limit(limitNumber),
+
+            Product.countDocuments(filter)
+        ]);
 
         res.status(200).json({
             success: true,
             count: products.length,
+            totalProducts,
+            currentPage: pageNumber,
+            totalPages: Math.ceil(totalProducts / limitNumber),
             products
         });
 
@@ -62,6 +159,7 @@ const getProducts = async (req, res) => {
         });
     }
 };
+
 
 // GET SINGLE PRODUCT - PUBLIC
 const getProductById = async (req, res) => {
