@@ -8,6 +8,7 @@ const mongoose = require("mongoose");
 
 const connectDB = require("./config/db");
 const authRoutes = require("./routes/authRoutes");
+const adminRoutes = require("./routes/adminRoutes");
 
 dotenv.config();
 
@@ -20,6 +21,7 @@ app.use(helmet());
 app.use(morgan("dev"));
 // Authentication routes
 app.use("/api/auth", authRoutes);
+app.use("/api/admin", adminRoutes);
 
 // Health check API
 app.get("/api/health", (req, res) => {

@@ -4,8 +4,10 @@ const { body } = require("express-validator");
 
 const {
     registerUser,
-    loginUser
+    loginUser,
+    getProfile
 } = require("../controllers/authController");
+const { protect } = require("../middleware/authMiddleware");
 const router = express.Router();
 
 // POST /api/auth/register
@@ -54,6 +56,8 @@ router.post(
     ],
     loginUser
 );
+// GET /api/auth/profile
+router.get("/profile", protect, getProfile);    
 
 
 module.exports = router;
