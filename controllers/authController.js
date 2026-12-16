@@ -1,6 +1,8 @@
 
 const User = require("../models/User");
 const { validationResult } = require("express-validator");
+const bcrypt = require("bcryptjs");
+const generateToken = require("../utils/generateToken");
 
 // REGISTER USER
 const registerUser = async (req, res) => {
@@ -67,6 +69,75 @@ const registerUser = async (req, res) => {
     }
 };
 
+// LOGIN USER
+const loginUser = async (req, res) => {
+    try {
+        const errors = validationResult(req);
+
+        if (!errors.isEmpty()) {
+            return res.status(400).json({
+                success: false,
+                errors: errors.array()
+            });
+        }
+
+        const { email, password } = req.body;
+
+        // Find user and explicitly include password
+        const user = await User.findOne({ email }).select("+password");
+
+        if (!user) {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid email or password"
+            });
+        }
+
+        // Check whether account is active
+        if (!user.isActive) {
+            return res.status(403).json({
+                success: false,
+                message: "Your account is inactive"
+            });
+        }
+
+        // Compare entered password with stored hash
+        const isPasswordValid = await user.comparePassword(password);
+
+        if (!isPasswordValid) {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid email or password"
+            });
+        }
+
+        // Generate JWT token
+        const token = generateToken(user._id);
+
+        res.status(200).json({
+            success: true,
+            message: "Login successful",
+            token,
+            user: {
+                id: user._id,
+                name: user.name,
+                email: user.email,
+                role: user.role
+            }
+        });
+
+    } catch (error) {
+        console.error("Login Error:", error.message);
+
+        res.status(500).json({
+            success: false,
+            message: "Server error during login"
+        });
+    }
+};
+
+
 module.exports = {
-    registerUser
+    registerUser,
+    loginUser
 };

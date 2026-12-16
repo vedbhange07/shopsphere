@@ -2,8 +2,10 @@
 const express = require("express");
 const { body } = require("express-validator");
 
-const { registerUser } = require("../controllers/authController");
-
+const {
+    registerUser,
+    loginUser
+} = require("../controllers/authController");
 const router = express.Router();
 
 // POST /api/auth/register
@@ -33,5 +35,25 @@ router.post(
     ],
     registerUser
 );
+
+// POST /api/auth/login
+router.post(
+    "/login",
+    [
+        body("email")
+            .trim()
+            .notEmpty()
+            .withMessage("Email is required")
+            .isEmail()
+            .withMessage("Please enter a valid email address")
+            .normalizeEmail(),
+
+        body("password")
+            .notEmpty()
+            .withMessage("Password is required")
+    ],
+    loginUser
+);
+
 
 module.exports = router;
