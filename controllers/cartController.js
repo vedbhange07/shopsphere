@@ -97,18 +97,20 @@ const addToCart = async (req, res) => {
 };
 
 // GET CUSTOMER CART
+
 const getCart = async (req, res) => {
     try {
         const cart = await Cart.findOne({
             user: req.user._id
         }).populate("items.product");
 
-        if (!cart) {
+        if (!cart || cart.items.length === 0) {
             return res.status(200).json({
                 success: true,
                 message: "Your cart is empty",
-                items: [],
-                subtotal: 0
+                count: 0,
+                subtotal: 0,
+                items: []
             });
         }
 
@@ -117,29 +119,48 @@ const getCart = async (req, res) => {
         const items = cart.items.map(item => {
             const product = item.product;
 
-            if (product && product.isActive) {
-                subtotal += product.price * item.quantity;
-            }
+            const isAvailable =
+                Boolean(product) &&
+                product.isActive &&
+                product.stock >= item.quantity;
+
+            const itemSubtotal =
+                product && product.isActive
+                    ? product.price * item.quantity
+                    : 0;
+
+            subtotal += itemSubtotal;
 
             return {
-                product,
+                product: product
+                    ? {
+                        _id: product._id,
+                        name: product.name,
+                        price: product.price,
+                        stock: product.stock,
+                        isActive: product.isActive
+                    }
+                    : null,
                 quantity: item.quantity,
-                itemSubtotal:
-                    product && product.isActive
-                        ? product.price * item.quantity
-                        : 0,
-                available:
-                    Boolean(product && product.isActive) &&
-                    product.stock >= item.quantity
+                itemSubtotal,
+                available: isAvailable,
+                availabilityMessage: !product
+                    ? "Product no longer exists"
+                    : !product.isActive
+                        ? "Product is inactive"
+                        : product.stock < item.quantity
+                            ? `Only ${product.stock} units are currently available`
+                            : "Available"
             };
         });
 
         return res.status(200).json({
             success: true,
             count: items.length,
-            subtotal,
+            subtotal: Number(subtotal.toFixed(2)),
             items
         });
+
     } catch (error) {
         console.error("Get Cart Error:", error.message);
 
@@ -149,6 +170,7 @@ const getCart = async (req, res) => {
         });
     }
 };
+
 
 // UPDATE CART ITEM QUANTITY
 const updateCartItem = async (req, res) => {
