@@ -148,6 +148,146 @@ const createOrder = async (req, res) => {
     }
 };
 
+// GET LOGGED-IN CUSTOMER'S ORDERS
+const getMyOrders = async (req, res) => {
+    try {
+        const orders = await Order.find({
+            user: req.user._id
+        }).sort({ createdAt: -1 });
+
+        return res.status(200).json({
+            success: true,
+            count: orders.length,
+            orders
+        });
+
+    } catch (error) {
+        console.error("Get My Orders Error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to retrieve your orders."
+        });
+    }
+};
+
+// GET SINGLE ORDER BY ID
+const getOrderById = async (req, res) => {
+    try {
+        const order = await Order.findOne({
+            _id: req.params.id,
+            user: req.user._id
+        });
+
+        if (!order) {
+            return res.status(404).json({
+                success: false,
+                message: "Order not found."
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            order
+        });
+
+    } catch (error) {
+        console.error("Get Order Error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to retrieve order."
+        });
+    }
+};
+
+// ADMIN: GET ALL ORDERS WITH PAGINATION
+const getAllOrders = async (req, res) => {
+    try {
+        const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+        const limit = Math.min(
+            50,
+            Math.max(1, parseInt(req.query.limit, 10) || 10)
+        );
+
+        const skip = (page - 1) * limit;
+
+        const [orders, totalOrders] = await Promise.all([
+            Order.find()
+                .populate("user", "name email")
+                .sort({ createdAt: -1 })
+                .skip(skip)
+                .limit(limit),
+
+            Order.countDocuments()
+        ]);
+
+        return res.status(200).json({
+            success: true,
+            count: orders.length,
+            totalOrders,
+            totalPages: Math.ceil(totalOrders / limit),
+            currentPage: page,
+            orders
+        });
+
+    } catch (error) {
+        console.error("Get All Orders Error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to retrieve orders."
+        });
+    }
+};
+
+// ADMIN: UPDATE ORDER STATUS
+const updateOrderStatus = async (req, res) => {
+    try {
+        const { orderStatus } = req.body;
+
+        const order = await Order.findById(req.params.id);
+
+        if (!order) {
+            return res.status(404).json({
+                success: false,
+                message: "Order not found."
+            });
+        }
+
+        if (order.orderStatus === "cancelled" ||
+            order.orderStatus === "delivered") {
+            return res.status(400).json({
+                success: false,
+                message: `Cannot update an order that is already ${order.orderStatus}.`
+            });
+        }
+
+        order.orderStatus = orderStatus;
+
+        await order.save();
+
+        return res.status(200).json({
+            success: true,
+            message: "Order status updated successfully.",
+            order
+        });
+
+    } catch (error) {
+        console.error("Update Order Status Error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to update order status."
+        });
+    }
+};
+
+
 module.exports = {
-    createOrder
+    createOrder,
+    getMyOrders,
+    getOrderById,
+    getAllOrders,
+    updateOrderStatus
 };
