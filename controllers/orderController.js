@@ -283,11 +283,92 @@ const updateOrderStatus = async (req, res) => {
     }
 };
 
+// CUSTOMER: CANCEL ORDER AND RESTORE PRODUCT STOCK
+const cancelOrder = async (req, res) => {
+    const session = await mongoose.startSession();
+
+    try {
+        let cancelledOrder;
+
+        await session.withTransaction(async () => {
+            // Find order belonging to logged-in customer
+            const order = await Order.findOne({
+                _id: req.params.id,
+                user: req.user._id
+            }).session(session);
+
+            if (!order) {
+                const error = new Error("Order not found.");
+                error.statusCode = 404;
+                throw error;
+            }
+
+            // Only pending and confirmed orders can be cancelled
+            if (!["pending", "confirmed"].includes(order.orderStatus)) {
+                const error = new Error(
+                    `Cannot cancel an order with status: ${order.orderStatus}.`
+                );
+                error.statusCode = 400;
+                throw error;
+            }
+
+            // Restore stock for every product in the order
+            for (const item of order.items) {
+                const updatedProduct = await Product.findByIdAndUpdate(
+                    item.product,
+                    {
+                        $inc: { stock: item.quantity }
+                    },
+                    {
+                        new: true,
+                        session
+                    }
+                );
+
+                if (!updatedProduct) {
+                    const error = new Error(
+                        `Product ${item.name} was not found.`
+                    );
+                    error.statusCode = 409;
+                    throw error;
+                }
+            }
+
+            // Update order status
+            order.orderStatus = "cancelled";
+            await order.save({ session });
+
+            cancelledOrder = order;
+        });
+
+        return res.status(200).json({
+            success: true,
+            message: "Order cancelled and product stock restored successfully.",
+            order: cancelledOrder
+        });
+
+    } catch (error) {
+        console.error("Cancel Order Error:", error);
+
+        return res.status(error.statusCode || 500).json({
+            success: false,
+            message: error.statusCode
+                ? error.message
+                : "Unable to cancel order."
+        });
+
+    } finally {
+        await session.endSession();
+    }
+};
+
+
 
 module.exports = {
     createOrder,
     getMyOrders,
     getOrderById,
     getAllOrders,
-    updateOrderStatus
+    updateOrderStatus,
+    cancelOrder
 };

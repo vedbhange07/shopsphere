@@ -13,7 +13,8 @@ const {
     getMyOrders,
     getOrderById,
     getAllOrders,
-    updateOrderStatus
+    updateOrderStatus,
+    cancelOrder
 } = require("../controllers/orderController");
 
 const validOrderStatuses = [
@@ -117,7 +118,18 @@ router.patch(
     validateRequest,
     updateOrderStatus
 );
-
+// CUSTOMER - CANCEL OWN ORDER
+router.patch(
+    "/:id/cancel",
+    protect,
+    authorizeRoles("customer"),
+    [
+        param("id").isMongoId()
+            .withMessage("Invalid order ID")
+    ],
+    validateRequest,
+    cancelOrder
+);
 // CUSTOMER - GET SINGLE OWN ORDER
 router.get(
     "/:id",
