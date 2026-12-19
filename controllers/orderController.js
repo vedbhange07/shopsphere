@@ -241,7 +241,7 @@ const getAllOrders = async (req, res) => {
     }
 };
 
-// ADMIN: UPDATE ORDER STATUS
+ // ADMIN: UPDATE ORDER STATUS WITH TRANSITION VALIDATION
 const updateOrderStatus = async (req, res) => {
     try {
         const { orderStatus } = req.body;
@@ -255,14 +255,27 @@ const updateOrderStatus = async (req, res) => {
             });
         }
 
-        if (order.orderStatus === "cancelled" ||
-            order.orderStatus === "delivered") {
+        // Define allowed status transitions
+        const allowedTransitions = {
+            pending: ["confirmed"],
+            confirmed: ["processing"],
+            processing: ["shipped"],
+            shipped: ["delivered"],
+            delivered: [],
+            cancelled: []
+        };
+
+        const currentStatus = order.orderStatus;
+
+        // Prevent invalid status transitions
+        if (!allowedTransitions[currentStatus].includes(orderStatus)) {
             return res.status(400).json({
                 success: false,
-                message: `Cannot update an order that is already ${order.orderStatus}.`
+                message: `Invalid status transition from ${currentStatus} to ${orderStatus}.`
             });
         }
 
+        // Update order status
         order.orderStatus = orderStatus;
 
         await order.save();
@@ -282,6 +295,7 @@ const updateOrderStatus = async (req, res) => {
         });
     }
 };
+
 
 // CUSTOMER: CANCEL ORDER AND RESTORE PRODUCT STOCK
 const cancelOrder = async (req, res) => {
