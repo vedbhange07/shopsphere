@@ -57,6 +57,91 @@ const createPayment = async (req, res) => {
     }
 };
 
+const updatePaymentStatus = async (req, res) => {
+    const session = await Payment.startSession();
+
+    try {
+        const { paymentStatus } = req.body;
+
+        let updatedPayment;
+
+        await session.withTransaction(async () => {
+            const payment = await Payment.findById(
+                req.params.id
+            ).session(session);
+
+            if (!payment) {
+                const error = new Error("Payment not found.");
+                error.statusCode = 404;
+                throw error;
+            }
+
+            // Define allowed payment status transitions
+            const allowedTransitions = {
+                pending: ["paid", "failed"],
+                paid: ["refunded"],
+                failed: [],
+                refunded: []
+            };
+
+            const currentStatus = payment.paymentStatus;
+
+            // Validate status transition
+            if (
+                !allowedTransitions[currentStatus].includes(paymentStatus)
+            ) {
+                const error = new Error(
+                    `Invalid payment status transition from ${currentStatus} to ${paymentStatus}.`
+                );
+
+                error.statusCode = 400;
+                throw error;
+            }
+
+            // Find related order
+            const order = await Order.findById(
+                payment.order
+            ).session(session);
+
+            if (!order) {
+                const error = new Error("Related order not found.");
+                error.statusCode = 404;
+                throw error;
+            }
+
+            // Update payment status
+            payment.paymentStatus = paymentStatus;
+
+            // Synchronize order payment status
+            order.paymentStatus = paymentStatus;
+
+            await payment.save({ session });
+            await order.save({ session });
+
+            updatedPayment = payment;
+        });
+
+        return res.status(200).json({
+            success: true,
+            message: "Payment status updated successfully.",
+            payment: updatedPayment
+        });
+
+    } catch (error) {
+        console.error("Update Payment Status Error:", error);
+
+        return res.status(error.statusCode || 500).json({
+            success: false,
+            message: error.message || "Unable to update payment status."
+        });
+
+    } finally {
+        await session.endSession();
+    }
+};
+
+
 module.exports = {
-    createPayment
+    createPayment,
+    updatePaymentStatus
 };
