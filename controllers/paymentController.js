@@ -164,10 +164,83 @@ const getMyPayments = async (req, res) => {
     }
 };
 
+const getPaymentById = async (req, res) => {
+    try {
+        const payment = await Payment.findOne({
+            _id: req.params.id,
+            user: req.user._id
+        }).populate("order", "totalAmount orderStatus");
+
+        if (!payment) {
+            return res.status(404).json({
+                success: false,
+                message: "Payment not found."
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            payment
+        });
+
+    } catch (error) {
+        console.error("Get Payment By ID Error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to retrieve payment details."
+        });
+    }
+};
+
+const getAllPayments = async (req, res) => {
+    try {
+        const page = Number(req.query.page) || 1;
+        const limit = Number(req.query.limit) || 10;
+
+        const skip = (page - 1) * limit;
+
+        const filter = {};
+
+        // Filter by payment status
+        if (req.query.paymentStatus) {
+            filter.paymentStatus = req.query.paymentStatus;
+        }
+
+        const totalPayments = await Payment.countDocuments(filter);
+
+        const payments = await Payment.find(filter)
+            .populate("user", "name email")
+            .populate("order", "totalAmount orderStatus")
+            .sort({ createdAt: -1 })
+            .skip(skip)
+            .limit(limit);
+
+        return res.status(200).json({
+            success: true,
+            totalPayments,
+            currentPage: page,
+            totalPages: Math.ceil(totalPayments / limit),
+            payments
+        });
+
+    } catch (error) {
+        console.error("Get All Payments Error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to retrieve payments."
+        });
+    }
+};
+
+
 
 
 module.exports = {
     createPayment,
     updatePaymentStatus,
-    getMyPayments
+    getMyPayments,
+    getPaymentById,
+    getAllPayments
 };
