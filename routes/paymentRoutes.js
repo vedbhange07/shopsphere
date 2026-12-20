@@ -1,9 +1,11 @@
 
 const express = require("express");
-const { body } = require("express-validator");
+const { body, param  } = require("express-validator");
 
 const {
-    createPayment
+    createPayment,
+    updatePaymentStatus,
+    getMyPayments
 } = require("../controllers/paymentController");
 
 const { protect } = require("../middleware/authMiddleware");
@@ -29,5 +31,24 @@ router.post(
     validateRequest,
     createPayment
 );
+
+// UPDATE PAYMENT STATUS (ADMIN)
+router.patch(
+    "/admin/:id/status",
+    protect,
+    authorizeRoles("admin"),
+    [
+        param("id")
+            .isMongoId()
+            .withMessage("Please provide a valid payment ID."),
+
+        body("paymentStatus")
+            .isIn(["paid", "failed", "refunded"])
+            .withMessage("Invalid payment status.")
+    ],
+    validateRequest,
+    updatePaymentStatus
+);
+
 
 module.exports = router;

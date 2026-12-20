@@ -140,8 +140,34 @@ const updatePaymentStatus = async (req, res) => {
     }
 };
 
+const getMyPayments = async (req, res) => {
+    try {
+        const payments = await Payment.find({
+            user: req.user._id
+        })
+            .populate("order", "totalAmount orderStatus")
+            .sort({ createdAt: -1 });
+
+        return res.status(200).json({
+            success: true,
+            count: payments.length,
+            payments
+        });
+
+    } catch (error) {
+        console.error("Get My Payments Error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to retrieve payment history."
+        });
+    }
+};
+
+
 
 module.exports = {
     createPayment,
-    updatePaymentStatus
+    updatePaymentStatus,
+    getMyPayments
 };
