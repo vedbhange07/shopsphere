@@ -5,11 +5,13 @@ dotenv.config();
 const mongoose = require("mongoose");
 const connectDB = require("./config/db");
 const app = require("./app");
+const validateEnv = require("./config/validateEnv");
 
 let server;
 
 const startServer = async () => {
     try {
+        validateEnv();
         await connectDB();
 
         const PORT = process.env.PORT || 5001;
