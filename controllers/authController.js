@@ -1,21 +1,11 @@
 
 const User = require("../models/User");
-const { validationResult } = require("express-validator");
-const bcrypt = require("bcryptjs");
 const generateToken = require("../utils/generateToken");
 
 // REGISTER USER
 const registerUser = async (req, res) => {
     try {
-        // Check validation errors
-        const errors = validationResult(req);
-
-        if (!errors.isEmpty()) {
-            return res.status(400).json({
-                success: false,
-                errors: errors.array()
-            });
-        }
+        
 
         const { name, email, password } = req.body;
 
@@ -72,15 +62,7 @@ const registerUser = async (req, res) => {
 // LOGIN USER
 const loginUser = async (req, res) => {
     try {
-        const errors = validationResult(req);
-
-        if (!errors.isEmpty()) {
-            return res.status(400).json({
-                success: false,
-                errors: errors.array()
-            });
-        }
-
+        
         const { email, password } = req.body;
 
         // Find user and explicitly include password

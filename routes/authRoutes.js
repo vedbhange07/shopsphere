@@ -9,10 +9,16 @@ const {
 } = require("../controllers/authController");
 const { protect } = require("../middleware/authMiddleware");
 const router = express.Router();
+const {
+    loginLimiter,
+    registerLimiter
+} = require("../middleware/rateLimitMiddleware");
+const validateRequest = require("../middleware/validateRequest");
 
 // POST /api/auth/register
 router.post(
     "/register",
+    registerLimiter,
     [
         body("name")
             .trim()
@@ -35,12 +41,14 @@ router.post(
             .isLength({ min: 8 })
             .withMessage("Password must contain at least 8 characters")
     ],
+    validateRequest,
     registerUser
 );
 
 // POST /api/auth/login
 router.post(
     "/login",
+    loginLimiter,
     [
         body("email")
             .trim()
@@ -54,6 +62,7 @@ router.post(
             .notEmpty()
             .withMessage("Password is required")
     ],
+    validateRequest,
     loginUser
 );
 // GET /api/auth/profile

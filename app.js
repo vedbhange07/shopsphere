@@ -13,6 +13,8 @@ const paymentRoutes = require("./routes/paymentRoutes");
 const errorHandler = require("./middleware/errorMiddleware");
 
 const app = express();
+// Trust the single reverse proxy in front of the app (Render)
+app.set("trust proxy", 1);
 
 
 const allowedOrigins = process.env.CLIENT_URL
