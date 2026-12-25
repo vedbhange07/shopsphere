@@ -219,4 +219,38 @@ describe("Product API Integration Tests", () => {
 
         expect(response.statusCode).toBe(400);
     });
+    it("should reject search queries longer than 100 characters", async () => {
+    const response = await request(app)
+        .get("/api/products")
+        .query({ search: "a".repeat(101) });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.body.success).toBe(false);
+});
+it("should reject invalid sorting options", async () => {
+    const response = await request(app)
+        .get("/api/products")
+        .query({ sort: "malicious_sort" });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.body.success).toBe(false);
+});
+
+it("should reject product limits greater than 100", async () => {
+    const response = await request(app)
+        .get("/api/products")
+        .query({ limit: 101 });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.body.success).toBe(false);
+});
+    it("should treat regex special characters as literal search text", async () => {
+    const response = await request(app)
+        .get("/api/products")
+        .query({ search: ".*" });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.body.success).toBe(true);
+    expect(response.body.products).toHaveLength(0);
+});
 });

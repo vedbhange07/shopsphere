@@ -1,6 +1,9 @@
 
 const Product = require("../models/Product");
 const { validationResult } = require("express-validator");
+const escapeRegex = (value) => {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+};
 
 // CREATE PRODUCT - ADMIN
 const createProduct = async (req, res) => {
@@ -62,11 +65,11 @@ const getProducts = async (req, res) => {
 
         // Search products by name
         if (search) {
-            filter.name = {
-                $regex: search,
-                $options: "i"
-            };
-        }
+           filter.name = {
+            $regex: escapeRegex(search),
+            $options: "i"
+        };
+}
 
         // Filter by category
         if (category) {
