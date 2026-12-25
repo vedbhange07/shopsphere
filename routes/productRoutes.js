@@ -1,9 +1,9 @@
 
 const express = require("express");
-const { body, param } = require("express-validator");
-
+const { body, param, query } = require("express-validator");
 const { protect } = require("../middleware/authMiddleware");
 const authorizeRoles = require("../middleware/roleMiddleware");
+const validateRequest = require("../middleware/validateRequest");
 
 const {
     createProduct,
@@ -58,8 +58,56 @@ router.post(
 );
 
 // GET ALL PRODUCTS - PUBLIC
-router.get("/", getProducts);
+router.get(
+    "/",
+    [
+        query("search")
+            .optional()
+            .isString()
+            .withMessage("Search must be a string")
+            .isLength({ max: 100 })
+            .withMessage("Search cannot exceed 100 characters"),
 
+        query("category")
+            .optional()
+            .isString()
+            .withMessage("Category must be a string")
+            .isLength({ max: 50 })
+            .withMessage("Category cannot exceed 50 characters"),
+
+        query("minPrice")
+            .optional()
+            .isFloat({ min: 0 })
+            .withMessage("Minimum price must be non-negative"),
+
+        query("maxPrice")
+            .optional()
+            .isFloat({ min: 0 })
+            .withMessage("Maximum price must be non-negative"),
+
+        query("page")
+            .optional()
+            .isInt({ min: 1 })
+            .withMessage("Page must be a positive integer"),
+
+        query("limit")
+            .optional()
+            .isInt({ min: 1, max: 100 })
+            .withMessage("Limit must be between 1 and 100"),
+
+        query("sort")
+            .optional()
+            .isIn([
+                "price_asc",
+                "price_desc",
+                "newest",
+                "oldest"
+            ])
+            .withMessage("Invalid sorting option")
+    ],
+    validateRequest,
+    getProducts
+);
 // GET SINGLE PRODUCT - PUBLIC
 router.get(
     "/:id",
