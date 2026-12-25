@@ -51,5 +51,75 @@ describe("ShopSphere Error Middleware Tests", () => {
         expect(JSON.stringify(response.body))
             .not.toContain("stack");
     });
+    test("Mongoose validation errors should return 400", async () => {
+    const testApp = express();
+
+    testApp.get("/test-error", (req, res, next) => {
+        const error = new Error("Invalid email");
+        error.name = "ValidationError";
+        next(error);
+    });
+
+    testApp.use(errorHandler);
+
+    const response = await request(testApp).get("/test-error");
+
+    expect(response.statusCode).toBe(400);
+    expect(response.body.message).toBe("Validation failed");
+});
+
+test("MongoDB duplicate key errors should return 409", async () => {
+    const testApp = express();
+
+    testApp.get("/test-error", (req, res, next) => {
+        const error = new Error("Duplicate email");
+        error.code = 11000;
+        next(error);
+    });
+
+    testApp.use(errorHandler);
+
+    const response = await request(testApp).get("/test-error");
+
+    expect(response.statusCode).toBe(409);
+    expect(response.body.message).toBe("Duplicate value already exists");
+});
+
+test("Mongoose CastError should return 400", async () => {
+    const testApp = express();
+
+    testApp.get("/test-error", (req, res, next) => {
+        const error = new Error("Invalid ObjectId");
+        error.name = "CastError";
+        next(error);
+    });
+
+    testApp.use(errorHandler);
+
+    const response = await request(testApp).get("/test-error");
+
+    expect(response.statusCode).toBe(400);
+    expect(response.body.message).toBe("Invalid resource identifier");
+});
+
+test("Invalid JSON should return 400", async () => {
+    const testApp = express();
+
+    testApp.use(express.json());
+
+    testApp.post("/test-error", (req, res) => {
+        res.json({ success: true });
+    });
+
+    testApp.use(errorHandler);
+
+    const response = await request(testApp)
+        .post("/test-error")
+        .set("Content-Type", "application/json")
+        .send('{"name":');
+
+    expect(response.statusCode).toBe(400);
+    expect(response.body.message).toBe("Invalid JSON request body");
+});
 
 });
