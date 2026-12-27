@@ -3,6 +3,7 @@ const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
 const morgan = require("morgan");
+const compression = require("compression");
 
 const authRoutes = require("./routes/authRoutes");
 const adminRoutes = require("./routes/adminRoutes");
@@ -16,6 +17,8 @@ const app = express();
 // Trust the single reverse proxy in front of the app (Render)
 app.set("trust proxy", 1);
 
+// Compress HTTP responses
+app.use(compression());
 
 const allowedOrigins = process.env.CLIENT_URL
     ? process.env.CLIENT_URL.split(",").map(origin => origin.trim())
@@ -33,6 +36,7 @@ app.use(helmet());
 app.use(morgan(
     process.env.NODE_ENV === "production" ? "combined" : "dev"
 ));
+
 
 
 // API Routes
