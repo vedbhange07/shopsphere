@@ -53,6 +53,8 @@ const productSchema = new mongoose.Schema(
         timestamps: true
     }
 );
+// Query performance index
+productSchema.index({ isActive: 1, createdAt: -1 });
 
 // Export Product model
 const Product = mongoose.model("Product", productSchema);

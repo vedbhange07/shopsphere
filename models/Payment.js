@@ -44,5 +44,9 @@ const paymentSchema = new mongoose.Schema(
         timestamps: true
     }
 );
+// Query performance indexes
+paymentSchema.index({ user: 1, createdAt: -1 });
+paymentSchema.index({ createdAt: -1 });
+paymentSchema.index({ paymentStatus: 1, createdAt: -1 });
 
 module.exports = mongoose.model("Payment", paymentSchema);
