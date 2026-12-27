@@ -4,6 +4,7 @@ const { body, param, query } = require("express-validator");
 const { protect } = require("../middleware/authMiddleware");
 const authorizeRoles = require("../middleware/roleMiddleware");
 const validateRequest = require("../middleware/validateRequest");
+const productCacheMiddleware = require("../middleware/productCacheMiddleware");
 
 const {
     createProduct,
@@ -106,6 +107,7 @@ router.get(
             .withMessage("Invalid sorting option")
     ],
     validateRequest,
+    productCacheMiddleware,
     getProducts
 );
 // GET SINGLE PRODUCT - PUBLIC

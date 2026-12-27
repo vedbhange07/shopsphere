@@ -4,7 +4,7 @@ const { validationResult } = require("express-validator");
 const escapeRegex = (value) => {
     return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 };
-
+const invalidateProductCache = require("../utils/productCache");
 // CREATE PRODUCT - ADMIN
 const createProduct = async (req, res) => {
     try {
