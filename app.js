@@ -13,6 +13,8 @@ const orderRoutes = require("./routes/orderRoutes");
 const paymentRoutes = require("./routes/paymentRoutes");
 const errorHandler = require("./middleware/errorMiddleware");
 const { apiLimiter } = require("./middleware/rateLimitMiddleware");
+const swaggerUi = require("swagger-ui-express");
+const swaggerSpec = require("./config/swagger");
 
 const app = express();
 // Trust the single reverse proxy in front of the app (Render)
@@ -38,6 +40,9 @@ app.use(morgan(
     process.env.NODE_ENV === "production" ? "combined" : "dev"
 ));
 
+// Swagger API Documentation
+app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+
 // Apply global rate limiting to API routes, excluding health checks
 app.use("/api", (req, res, next) => {
     if (req.path === "/health") {
@@ -47,8 +52,6 @@ app.use("/api", (req, res, next) => {
     return apiLimiter(req, res, next);
 });
 
-
-
 // API Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/admin", adminRoutes);
@@ -57,6 +60,31 @@ app.use("/api/cart", cartRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/payments", paymentRoutes);
 
+/**
+ * @swagger
+ * /api/health:
+ *   get:
+ *     summary: Check API health
+ *     description: Returns the API status and MongoDB connection status.
+ *     tags: [Health]
+ *     responses:
+ *       200:
+ *         description: API is running successfully.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: ShopSphere API is running!
+ *                 database:
+ *                   type: string
+ *                   example: Connected
+ */
 
 // Health Check
 app.get("/api/health", (req, res) => {

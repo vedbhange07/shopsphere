@@ -16,6 +16,60 @@ const {
 
 const router = express.Router();
 
+/**
+ * @swagger
+ * /api/products:
+ *   post:
+ *     summary: Create a new product
+ *     description: Creates a product. Admin authentication is required.
+ *     tags: [Products]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - name
+ *               - description
+ *               - price
+ *               - category
+ *             properties:
+ *               name:
+ *                 type: string
+ *                 example: Wireless Headphones
+ *               description:
+ *                 type: string
+ *                 example: Noise cancelling wireless headphones.
+ *               price:
+ *                 type: number
+ *                 minimum: 0
+ *                 example: 2499
+ *               category:
+ *                 type: string
+ *                 example: Electronics
+ *               stock:
+ *                 type: integer
+ *                 minimum: 0
+ *                 example: 50
+ *               image:
+ *                 type: string
+ *                 example: https://example.com/headphones.jpg
+ *     responses:
+ *       201:
+ *         description: Product created successfully.
+ *       400:
+ *         description: Invalid product data.
+ *       401:
+ *         description: Authentication required or token invalid.
+ *       403:
+ *         description: Admin access required.
+ *       500:
+ *         description: Unable to create product.
+ */
+
 // CREATE PRODUCT - ADMIN
 router.post(
     "/",
@@ -57,6 +111,66 @@ router.post(
     ],
     createProduct
 );
+
+/**
+ * @swagger
+ * /api/products:
+ *   get:
+ *     summary: Get all active products
+ *     description: Returns active products with search, filtering, sorting and pagination.
+ *     tags: [Products]
+ *     parameters:
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
+ *         description: Search products by name.
+ *       - in: query
+ *         name: category
+ *         schema:
+ *           type: string
+ *         description: Filter products by category.
+ *       - in: query
+ *         name: minPrice
+ *         schema:
+ *           type: number
+ *           minimum: 0
+ *         description: Minimum product price.
+ *       - in: query
+ *         name: maxPrice
+ *         schema:
+ *           type: number
+ *           minimum: 0
+ *         description: Maximum product price.
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: Page number.
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 10
+ *         description: Number of products per page.
+ *       - in: query
+ *         name: sort
+ *         schema:
+ *           type: string
+ *           enum: [price_asc, price_desc, newest, oldest]
+ *         description: Product sorting option.
+ *     responses:
+ *       200:
+ *         description: Products fetched successfully.
+ *       400:
+ *         description: Invalid price range or pagination.
+ *       500:
+ *         description: Unable to fetch products.
+ */
 
 // GET ALL PRODUCTS - PUBLIC
 router.get(
@@ -110,14 +224,102 @@ router.get(
     productCacheMiddleware,
     getProducts
 );
+
+/**
+ * @swagger
+ * /api/products/{id}:
+ *   get:
+ *     summary: Get product by ID
+ *     description: Returns details of a single active product.
+ *     tags: [Products]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: MongoDB product ID.
+ *         example: 507f1f77bcf86cd799439011
+ *     responses:
+ *       200:
+ *         description: Product fetched successfully.
+ *       400:
+ *         description: Invalid product ID.
+ *       404:
+ *         description: Product not found.
+ *       500:
+ *         description: Unable to fetch product.
+ */
+
 // GET SINGLE PRODUCT - PUBLIC
 router.get(
     "/:id",
     [
         param("id").isMongoId().withMessage("Invalid product ID")
     ],
+    validateRequest,
     getProductById
 );
+
+/**
+ * @swagger
+ * /api/products/{id}:
+ *   put:
+ *     summary: Update an existing product
+ *     description: Updates product details. Admin authentication is required.
+ *     tags: [Products]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: MongoDB product ID.
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               name:
+ *                 type: string
+ *                 example: Updated Wireless Headphones
+ *               description:
+ *                 type: string
+ *                 example: Updated product description.
+ *               price:
+ *                 type: number
+ *                 minimum: 0
+ *                 example: 2999
+ *               category:
+ *                 type: string
+ *                 example: Electronics
+ *               stock:
+ *                 type: integer
+ *                 minimum: 0
+ *                 example: 40
+ *               image:
+ *                 type: string
+ *               isActive:
+ *                 type: boolean
+ *                 example: true
+ *     responses:
+ *       200:
+ *         description: Product updated successfully.
+ *       400:
+ *         description: Invalid product ID or update data.
+ *       401:
+ *         description: Authentication required or token invalid.
+ *       403:
+ *         description: Admin access required.
+ *       404:
+ *         description: Product not found.
+ *       500:
+ *         description: Unable to update product.
+ */
 
 // UPDATE PRODUCT - ADMIN
 router.put(
@@ -167,6 +369,37 @@ router.put(
     ],
     updateProduct
 );
+
+/**
+ * @swagger
+ * /api/products/{id}:
+ *   delete:
+ *     summary: Deactivate a product
+ *     description: Soft-deletes a product by setting isActive to false. Admin authentication is required.
+ *     tags: [Products]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: MongoDB product ID.
+ *     responses:
+ *       200:
+ *         description: Product deactivated successfully.
+ *       400:
+ *         description: Invalid product ID.
+ *       401:
+ *         description: Authentication required or token invalid.
+ *       403:
+ *         description: Admin access required.
+ *       404:
+ *         description: Product not found.
+ *       500:
+ *         description: Unable to delete product.
+ */
 
 // DELETE PRODUCT - ADMIN
 router.delete(
