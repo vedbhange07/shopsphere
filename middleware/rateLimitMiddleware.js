@@ -1,5 +1,17 @@
-
 const rateLimit = require("express-rate-limit");
+
+// Global API rate limiter
+const apiLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 100,
+    skip: (req) => process.env.NODE_ENV === "test",
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: {
+        success: false,
+        message: "Too many requests. Please try again after 15 minutes."
+    }
+});
 
 // Login rate limiter
 const loginLimiter = rateLimit({
@@ -28,6 +40,7 @@ const registerLimiter = rateLimit({
 });
 
 module.exports = {
+    apiLimiter,
     loginLimiter,
     registerLimiter
 };

@@ -12,6 +12,7 @@ const cartRoutes = require("./routes/cartRoutes");
 const orderRoutes = require("./routes/orderRoutes");
 const paymentRoutes = require("./routes/paymentRoutes");
 const errorHandler = require("./middleware/errorMiddleware");
+const { apiLimiter } = require("./middleware/rateLimitMiddleware");
 
 const app = express();
 // Trust the single reverse proxy in front of the app (Render)
@@ -36,6 +37,15 @@ app.use(helmet());
 app.use(morgan(
     process.env.NODE_ENV === "production" ? "combined" : "dev"
 ));
+
+// Apply global rate limiting to API routes, excluding health checks
+app.use("/api", (req, res, next) => {
+    if (req.path === "/health") {
+        return next();
+    }
+
+    return apiLimiter(req, res, next);
+});
 
 
 
