@@ -51,14 +51,15 @@ V1: /api/v1/products
         },
 
         tags: [
-            { name: "Health", description: "API health monitoring" },
-            { name: "Authentication", description: "User registration and login" },
-            { name: "Admin", description: "Administrative operations" },
-            { name: "Products", description: "Product management" },
-            { name: "Cart", description: "Shopping cart operations" },
-            { name: "Orders", description: "Order management" },
-            { name: "Payments", description: "Payment management" }
-        ]
+    { name: "Health", description: "API health monitoring" },
+    { name: "Authentication", description: "User registration and login" },
+    { name: "Admin", description: "Administrative operations" },
+    { name: "Monitoring", description: "API performance analytics and metrics" },
+    { name: "Products", description: "Product management" },
+    { name: "Cart", description: "Shopping cart operations" },
+    { name: "Orders", description: "Order management" },
+    { name: "Payments", description: "Payment management" }
+]
     },
 
     apis: ["./routes/*.js", "./app.js"]

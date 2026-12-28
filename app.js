@@ -16,6 +16,8 @@ const { apiLimiter } = require("./middleware/rateLimitMiddleware");
 const deprecationMiddleware = require("./middleware/deprecationMiddleware");
 const swaggerUi = require("swagger-ui-express");
 const swaggerSpec = require("./config/swagger");
+const monitoringMiddleware = require("./middleware/monitoringMiddleware");
+const monitoringRoutes = require("./routes/monitoringRoutes");
 
 const app = express();
 // Trust the single reverse proxy in front of the app (Render)
@@ -41,6 +43,9 @@ app.use(morgan(
     process.env.NODE_ENV === "production" ? "combined" : "dev"
 ));
 
+// API Performance Monitoring
+app.use(monitoringMiddleware);
+
 // Swagger API Documentation
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
@@ -61,6 +66,7 @@ app.use("/api/products", deprecationMiddleware("/api/v1"), productRoutes);
 app.use("/api/cart", deprecationMiddleware("/api/v1"), cartRoutes);
 app.use("/api/orders", deprecationMiddleware("/api/v1"), orderRoutes);
 app.use("/api/payments", deprecationMiddleware("/api/v1"), paymentRoutes);
+app.use("/api/monitoring", deprecationMiddleware("/api/v1"), monitoringRoutes);
 
 
 // Version 1 API Routes
@@ -70,6 +76,7 @@ app.use("/api/v1/products", productRoutes);
 app.use("/api/v1/cart", cartRoutes);
 app.use("/api/v1/orders", orderRoutes);
 app.use("/api/v1/payments", paymentRoutes);
+app.use("/api/v1/monitoring", monitoringRoutes);
 
 /**
  * @swagger
