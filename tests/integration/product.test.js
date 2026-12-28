@@ -253,4 +253,24 @@ it("should reject product limits greater than 100", async () => {
     expect(response.body.success).toBe(true);
     expect(response.body.products).toHaveLength(0);
 });
+
+    it("Legacy API should return deprecation headers", async () => {
+        const response = await request(app)
+            .get("/api/products");
+
+        expect(response.statusCode).toBe(200);
+        expect(response.headers.deprecation).toBe("@1798416000");
+        expect(response.headers.link).toBe(
+            "</api/v1/products>; rel=\"successor-version\""
+        );
+    });
+
+    it("V1 API should not return deprecation headers", async () => {
+        const response = await request(app)
+            .get("/api/v1/products");
+
+        expect(response.statusCode).toBe(200);
+        expect(response.headers.deprecation).toBeUndefined();
+        expect(response.headers.link).toBeUndefined();
+    });
 });

@@ -13,6 +13,7 @@ const orderRoutes = require("./routes/orderRoutes");
 const paymentRoutes = require("./routes/paymentRoutes");
 const errorHandler = require("./middleware/errorMiddleware");
 const { apiLimiter } = require("./middleware/rateLimitMiddleware");
+const deprecationMiddleware = require("./middleware/deprecationMiddleware");
 const swaggerUi = require("swagger-ui-express");
 const swaggerSpec = require("./config/swagger");
 
@@ -52,13 +53,23 @@ app.use("/api", (req, res, next) => {
     return apiLimiter(req, res, next);
 });
 
-// API Routes
-app.use("/api/auth", authRoutes);
-app.use("/api/admin", adminRoutes);
-app.use("/api/products", productRoutes);
-app.use("/api/cart", cartRoutes);
-app.use("/api/orders", orderRoutes);
-app.use("/api/payments", paymentRoutes);
+
+// Legacy API Routes (Deprecated)
+app.use("/api/auth", deprecationMiddleware("/api/v1"), authRoutes);
+app.use("/api/admin", deprecationMiddleware("/api/v1"), adminRoutes);
+app.use("/api/products", deprecationMiddleware("/api/v1"), productRoutes);
+app.use("/api/cart", deprecationMiddleware("/api/v1"), cartRoutes);
+app.use("/api/orders", deprecationMiddleware("/api/v1"), orderRoutes);
+app.use("/api/payments", deprecationMiddleware("/api/v1"), paymentRoutes);
+
+
+// Version 1 API Routes
+app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/admin", adminRoutes);
+app.use("/api/v1/products", productRoutes);
+app.use("/api/v1/cart", cartRoutes);
+app.use("/api/v1/orders", orderRoutes);
+app.use("/api/v1/payments", paymentRoutes);
 
 /**
  * @swagger
