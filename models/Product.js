@@ -53,10 +53,14 @@ const productSchema = new mongoose.Schema(
         timestamps: true
     }
 );
-// Query performance index
+// Active products sorted by newest first
 productSchema.index({ isActive: 1, createdAt: -1 });
 
-// Export Product model
-const Product = mongoose.model("Product", productSchema);
+// Active products sorted by price
+productSchema.index({ isActive: 1, price: 1 });
 
+// Active products filtered by category and sorted by newest
+productSchema.index({ isActive: 1, category: 1, createdAt: -1 });
+
+const Product = mongoose.model("Product", productSchema);
 module.exports = Product;
