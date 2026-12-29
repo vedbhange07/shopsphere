@@ -28,6 +28,8 @@ const createProduct = async (req, res) => {
             image
         });
 
+        await invalidateProductCache();
+
         res.status(201).json({
             success: true,
             message: "Product created successfully",
@@ -242,6 +244,8 @@ const updateProduct = async (req, res) => {
             });
         }
 
+        await invalidateProductCache();
+
         res.status(200).json({
             success: true,
             message: "Product updated successfully",
@@ -284,6 +288,8 @@ const deleteProduct = async (req, res) => {
                 message: "Product not found"
             });
         }
+
+        await invalidateProductCache();
 
         res.status(200).json({
             success: true,
