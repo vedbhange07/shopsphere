@@ -108,10 +108,15 @@ app.use("/api/v1/monitoring", monitoringRoutes);
 app.get("/api/health", (req, res) => {
     const mongoose = require("mongoose");
 
-    res.status(200).json({
-        success: true,
-        message: "ShopSphere API is running!",
-        database: mongoose.connection.readyState === 1
+    const isDatabaseConnected =
+        mongoose.connection.readyState === 1;
+
+    res.status(isDatabaseConnected ? 200 : 503).json({
+        success: isDatabaseConnected,
+        message: isDatabaseConnected
+            ? "ShopSphere API is running!"
+            : "ShopSphere database is unavailable",
+        database: isDatabaseConnected
             ? "Connected"
             : "Disconnected"
     });
