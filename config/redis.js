@@ -1,7 +1,7 @@
 
 const Redis = require("ioredis");
 
-const redis = new Redis({
+const redisOptions = {
     host: process.env.REDIS_HOST || "127.0.0.1",
     port: Number(process.env.REDIS_PORT) || 6379,
     lazyConnect: true,
@@ -10,7 +10,19 @@ const redis = new Redis({
     retryStrategy(times) {
         return Math.min(times * 1000, 5000);
     }
-});
+};
+
+// Optional Redis authentication
+if (process.env.REDIS_PASSWORD?.trim()) {
+    redisOptions.password = process.env.REDIS_PASSWORD;
+}
+
+// Optional Redis TLS
+if (process.env.REDIS_TLS === "true") {
+    redisOptions.tls = {};
+}
+
+const redis = new Redis(redisOptions);
 
 redis.on("connect", () => {
     console.log("Redis connected successfully.");
